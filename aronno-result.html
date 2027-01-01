@@ -1,0 +1,1115 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1746a2">
+<title>Aronno School ERP</title>
+
+<style>
+*{box-sizing:border-box;margin:0;font-family:Arial,sans-serif}
+body{background:#f1f5f9;color:#172033}
+header{background:linear-gradient(135deg,#1746a2,#087e69);color:white;padding:20px;text-align:center}
+header h1{font-size:24px}
+header p{font-size:13px;margin-top:6px}
+.header-actions{margin-top:12px}
+button{cursor:pointer}
+.header-actions button{border:0;border-radius:20px;padding:9px 13px;margin:3px;font-weight:bold;color:#1746a2;background:white}
+.classbar{background:#183b7a;color:white;padding:12px;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+select,input{padding:11px;border:1px solid #cbd5e1;border-radius:9px;background:white;font-size:14px;width:100%;min-width:0}
+.classbar select{width:auto;min-width:140px}
+.tabs{display:flex;overflow-x:auto;background:white;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px #0001}
+.tabs button{border:0;background:white;color:#64748b;padding:14px 10px;min-width:100px;flex:1;font-weight:bold;border-bottom:3px solid transparent}
+.tabs button.active{color:#1746a2;border-color:#1746a2}
+.wrap{max-width:1150px;margin:auto;padding:14px}
+.card{background:white;border-radius:15px;padding:17px;margin-bottom:14px;box-shadow:0 3px 12px #0001}
+.card h2{font-size:18px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:11px}
+label{display:block;font-size:12px;font-weight:bold;color:#475569;margin-bottom:5px}
+.btn{border:0;border-radius:22px;padding:11px 15px;background:#1746a2;color:white;font-weight:bold;margin:7px 5px 0 0}
+.green{background:#159447}.red{background:#dc3030}.purple{background:#773bc2}.gray{background:#475569}.orange{background:#e87918}
+.sm{padding:6px 9px;font-size:12px;margin:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.stat{background:#eff6ff;padding:15px;border-radius:12px;text-align:center}
+.stat b{display:block;font-size:25px;color:#1746a2;margin-bottom:5px}
+.tableBox{overflow-x:auto;width:100%}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid #cbd5e1;padding:8px;text-align:center}
+th{background:#dbeafe}
+small{font-size:12px;color:#64748b;line-height:1.7}
+.notice{padding:11px;background:#eff6ff;border-radius:9px;margin:10px 0;font-size:13px;line-height:1.7}
+.good{color:#15803d;font-weight:bold}
+.bad{color:#dc2626;font-weight:bold}
+.subRow{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:7px;align-items:end;background:#f8fafc;padding:10px;border-radius:10px;margin-bottom:8px;border:1px solid #e2e8f0}
+.markInput{width:65px;text-align:center;padding:8px}
+.empty{text-align:center;padding:20px;color:#64748b}
+#printArea{display:none}
+@media(max-width:650px){.subRow{grid-template-columns:1fr 1fr}.wrap{padding:8px}.card{padding:12px}}
+@media print{
+ @page{size:A4;margin:12mm}
+ body{background:white}
+ header,.classbar,.tabs,.wrap{display:none!important}
+ #printArea{display:block!important}
+ .report{page-break-after:always;border:3px double #183b7a;padding:20px;text-align:center;max-width:780px;margin:auto}
+ .report h1{font-size:24px;color:#1746a2}
+ .report h2{font-size:18px;margin:7px}
+ .info{text-align:left;line-height:2;margin:15px 0}
+ .report table{font-size:11px}
+ .report th,.report td{padding:6px}
+ .sign{display:flex;justify-content:space-between;margin-top:55px}
+ .sign div{width:190px;border-top:1px solid;padding-top:7px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1 id="headSchool">🏫 Aronno School ERP</h1>
+<p id="headInfo">School Management & Result Processing System</p>
+<div class="header-actions">
+<button onclick="downloadApp()">⬇️ অ্যাপ ডাউনলোড</button>
+<button onclick="exportData()">💾 Backup</button>
+<button onclick="installApp()">📱 Install</button>
+</div>
+</header>
+
+<div class="classbar">
+<b>🎓 শ্রেণি:</b>
+<select id="classSelect" onchange="selectClass(this.value)"></select>
+<span id="classCount"></span>
+</div>
+
+<nav class="tabs">
+<button class="active" data-tab="dashboard" onclick="showTab('dashboard')">📊 Dashboard</button>
+<button data-tab="students" onclick="showTab('students')">👨‍🎓 Students</button>
+<button data-tab="marks" onclick="showTab('marks')">✍️ Marks</button>
+<button data-tab="result" onclick="showTab('result')">🏆 Result</button>
+<button data-tab="settings" onclick="showTab('settings')">⚙️ Settings</button>
+</nav>
+
+<main class="wrap" id="app"></main>
+<div id="printArea"></div>
+
+<script>
+"use strict";
+
+/* ==========================
+   DATABASE
+========================== */
+
+const KEY="aronno_school_erp_v3";
+
+function makeId(){
+ return crypto.randomUUID
+  ?crypto.randomUUID()
+  :"ID-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+}
+
+function defaults(){
+ return {
+  version:3,
+  pin:"1234",
+  selectedClass:"নবম",
+  selectedSection:"ক",
+  settings:{
+   school:"আমার স্কুল",
+   address:"গ্রাম, উপজেলা, জেলা",
+   exam:"বার্ষিক পরীক্ষা",
+   year:new Date().getFullYear(),
+   headTeacher:"",
+   classes:["ষষ্ঠ","সপ্তম","অষ্টম","নবম","দশম"],
+   sections:["ক","খ"],
+   subjects:[
+    {id:makeId(),name:"বাংলা",wFull:70,wPass:23,mFull:30,mPass:10,optional:false},
+    {id:makeId(),name:"ইংরেজি",wFull:100,wPass:33,mFull:0,mPass:0,optional:false},
+    {id:makeId(),name:"গণিত",wFull:70,wPass:23,mFull:30,mPass:10,optional:false},
+    {id:makeId(),name:"বিজ্ঞান",wFull:50,wPass:17,mFull:25,mPass:8,optional:false},
+    {id:makeId(),name:"সমাজ",wFull:70,wPass:23,mFull:30,mPass:10,optional:false},
+    {id:makeId(),name:"ধর্ম",wFull:70,wPass:23,mFull:30,mPass:10,optional:false}
+   ]
+  },
+  students:[]
+ };
+}
+
+function load(){
+ try{
+  const raw=localStorage.getItem(KEY)||
+   localStorage.getItem("aronnoSchoolResultV2")||
+   localStorage.getItem("schoolResultClass");
+
+  if(!raw)return defaults();
+
+  const d=JSON.parse(raw);
+  if(!d||!d.settings||!Array.isArray(d.students))
+   return defaults();
+
+  const base=defaults();
+
+  d.settings={...base.settings,...d.settings};
+
+  if(typeof d.settings.classes==="string"){
+   d.settings.classes=d.settings.classes.split(",").map(x=>x.trim()).filter(Boolean);
+  }
+
+  if(!Array.isArray(d.settings.classes)||!d.settings.classes.length)
+   d.settings.classes=base.settings.classes;
+
+  if(!Array.isArray(d.settings.sections))
+   d.settings.sections=["ক"];
+
+  if(!Array.isArray(d.settings.subjects))
+   d.settings.subjects=base.settings.subjects;
+
+  d.settings.subjects=d.settings.subjects.map((s,i)=>({
+   id:s.id||"SUB-"+i,
+   name:String(s.name||"বিষয়"),
+   wFull:Number(s.wFull)||0,
+   wPass:Number(s.wPass)||0,
+   mFull:Number(s.mFull)||0,
+   mPass:Number(s.mPass)||0,
+   optional:!!s.optional
+  }));
+
+  d.students=d.students.map(s=>({
+   ...s,
+   id:s.id||makeId(),
+   className:s.className||"নবম",
+   section:s.section||"ক",
+   roll:Number(s.roll)||1,
+   marks:s.marks&&typeof s.marks==="object"?s.marks:{}
+  }));
+
+  if(!d.pin)d.pin="1234";
+  if(!d.selectedClass)d.selectedClass=d.settings.classes[0];
+  if(!d.selectedSection)d.selectedSection=d.settings.sections[0]||"ক";
+
+  return d;
+ }catch(e){
+  return defaults();
+ }
+}
+
+let db=load();
+let tab="dashboard";
+let editing=null;
+let unlocked=false;
+let draft=null;
+
+const $=id=>document.getElementById(id);
+
+function save(){
+ try{
+  localStorage.setItem(KEY,JSON.stringify(db));
+  return true;
+ }catch(e){
+  alert("ডাটা সেভ করা যায়নি। Storage পূর্ণ হতে পারে। Backup নাও।");
+  return false;
+ }
+}
+
+function esc(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function n(v){
+ const x=Number(v);
+ return Number.isFinite(x)?x:0;
+}
+
+/* ==========================
+   CLASS AND SECTION
+========================== */
+
+function classStudents(){
+ return db.students.filter(s=>
+  s.className===db.selectedClass &&
+  s.section===db.selectedSection
+ );
+}
+
+function nextRoll(cls,section,ignore){
+ const a=db.students.filter(s=>
+  s.className===cls&&
+  s.section===section&&
+  s.id!==ignore
+ );
+
+ return a.length?Math.max(...a.map(s=>n(s.roll)))+1:1;
+}
+
+function renderBar(){
+ if(!db.settings.classes.includes(db.selectedClass))
+  db.selectedClass=db.settings.classes[0];
+
+ if(!db.settings.sections.includes(db.selectedSection))
+  db.selectedSection=db.settings.sections[0];
+
+ $("classSelect").innerHTML=db.settings.classes.map(c=>
+  `<option ${c===db.selectedClass?"selected":""}>${esc(c)}</option>`
+ ).join("");
+
+ $("classCount").textContent=
+  db.selectedSection+" শাখায় "+classStudents().length+" জন";
+}
+
+function selectClass(c){
+ db.selectedClass=c;
+ editing=null;
+ save();
+ render();
+}
+
+/* ==========================
+   GRADING
+========================== */
+
+function grade(mark,full){
+ const p=full?mark/full*100:0;
+ if(p>=80)return {grade:"A+",point:5};
+ if(p>=70)return {grade:"A",point:4};
+ if(p>=60)return {grade:"A-",point:3.5};
+ if(p>=50)return {grade:"B",point:3};
+ if(p>=40)return {grade:"C",point:2};
+ if(p>=33)return {grade:"D",point:1};
+ return {grade:"F",point:0};
+}
+
+function subjectResult(st,sub){
+ const m=st.marks[sub.id]||{};
+ const wf=n(sub.wFull),mf=n(sub.mFull);
+
+ const hw=m.w!==undefined;
+ const hm=m.m!==undefined;
+
+ if(!hw&&!hm)return {entered:false,complete:false};
+
+ const complete=(wf===0||hw)&&(mf===0||hm);
+ const w=hw?n(m.w):0;
+ const mc=hm?n(m.m):0;
+ const total=w+mc;
+
+ if(!complete){
+  return {entered:true,complete:false,w,m:mc,total,failed:false};
+ }
+
+ const failed=
+  (wf>0&&w<n(sub.wPass))||
+  (mf>0&&mc<n(sub.mPass));
+
+ const g=failed?{grade:"F",point:0}:grade(total,wf+mf);
+
+ return {
+  entered:true,complete:true,w,m:mc,total,
+  failed,grade:g.grade,point:g.point
+ };
+}
+
+function calc(st){
+ let total=0,points=0,failed=0;
+ let completed=0,entered=0,optionalPoints=0;
+
+ const subjects=db.settings.subjects;
+
+ subjects.forEach(s=>{
+  const r=subjectResult(st,s);
+  if(!r.entered)return;
+
+  entered++;
+  total+=r.total;
+
+  if(!r.complete)return;
+
+  completed++;
+
+  if(r.failed){
+   if(!s.optional)failed++;
+  }else{
+   if(s.optional){
+    optionalPoints+=Math.max(0,r.point-2);
+   }else{
+    points+=r.point;
+   }
+  }
+ });
+
+ const required=subjects.filter(s=>!s.optional).length;
+ const complete=subjects.every(s=>subjectResult(st,s).complete);
+ const optional=subjects.some(s=>s.optional&&subjectResult(st,s).complete);
+
+ const gpa=complete&&failed===0&&required>0
+  ?Math.min(5,Number(((points+optionalPoints)/required).toFixed(2)))
+  :0;
+
+ return {
+  total,points,failed,entered,completed,complete,gpa,
+  status:!entered?"নম্বর নেই":
+   !complete?"অসম্পূর্ণ":
+   failed?"অকৃতকার্য":"কৃতকার্য"
+ };
+}
+
+/* ==========================
+   MERIT
+========================== */
+
+function meritList(){
+ const a=classStudents().map(s=>({...s,result:calc(s)}));
+
+ a.sort((x,y)=>{
+  if(x.result.complete!==y.result.complete)
+   return x.result.complete?-1:1;
+
+  if(!x.result.complete)return x.roll-y.roll;
+
+  return y.result.total-x.result.total||x.roll-y.roll;
+ });
+
+ let rank=0,last=null;
+
+ return a.map(s=>{
+  if(!s.result.complete)return {...s,rank:null};
+  if(s.result.total!==last)rank++;
+  last=s.result.total;
+  return {...s,rank};
+ });
+}
+
+/* ==========================
+   NAVIGATION
+========================== */
+
+function showTab(t){
+ tab=t;
+ document.querySelectorAll(".tabs button").forEach(b=>
+  b.classList.toggle("active",b.dataset.tab===t)
+ );
+ render();
+}
+
+function render(){
+ renderBar();
+
+ $("headSchool").textContent="🏫 "+db.settings.school;
+ $("headInfo").textContent=
+  db.settings.exam+" "+db.settings.year+
+  " | "+db.selectedClass+" | "+db.selectedSection;
+
+ const pages={
+  dashboard:dashboard,
+  students:studentsPage,
+  marks:marksPage,
+  result:resultPage,
+  settings:settingsPage
+ };
+
+ pages[tab]();
+}
+
+/* ==========================
+   DASHBOARD
+========================== */
+
+function dashboard(){
+ const list=meritList();
+ const pass=list.filter(x=>x.result.status==="কৃতকার্য").length;
+ const fail=list.filter(x=>x.result.status==="অকৃতকার্য").length;
+ const incomplete=list.filter(x=>x.result.status==="অসম্পূর্ণ").length;
+ const top=list.find(x=>x.result.status==="কৃতকার্য");
+
+ $("app").innerHTML=`
+ <div class="card">
+ <h2>📊 ড্যাশবোর্ড</h2>
+ <div class="stats">
+ <div class="stat"><b>${list.length}</b>শিক্ষার্থী</div>
+ <div class="stat"><b>${pass}</b>পাশ</div>
+ <div class="stat"><b>${fail}</b>ফেল</div>
+ <div class="stat"><b>${incomplete}</b>অসম্পূর্ণ</div>
+ <div class="stat"><b>${list.length?Math.round(pass/list.length*100):0}%</b>পাশের হার</div>
+ <div class="stat"><b>${db.students.length}</b>মোট শিক্ষার্থী</div>
+ </div>
+ <div class="notice">
+ ${top?"🥇 প্রথম: "+esc(top.name)+" | মোট: "+top.result.total+" | GPA: "+top.result.gpa:"এখনো সম্পূর্ণ রেজাল্ট নেই।"}
+ </div>
+ <button class="btn green" onclick="showTab('students')">+ শিক্ষার্থী</button>
+ <button class="btn" onclick="showTab('marks')">নম্বর দাও</button>
+ <button class="btn purple" onclick="printAll()">সব কার্ড প্রিন্ট</button>
+ </div>
+
+ <div class="card">
+ <h2>📚 শাখা পরিবর্তন</h2>
+ <div class="grid">
+ <div><label>শ্রেণি</label>
+ <select onchange="db.selectedClass=this.value;save();render()">
+ ${db.settings.classes.map(c=>`<option ${c===db.selectedClass?"selected":""}>${esc(c)}</option>`).join("")}
+ </select></div>
+ <div><label>শাখা</label>
+ <select onchange="db.selectedSection=this.value;save();render()">
+ ${db.settings.sections.map(s=>`<option ${s===db.selectedSection?"selected":""}>${esc(s)}</option>`).join("")}
+ </select></div>
+ </div>
+ </div>
+
+ <div class="card">
+ <h2>💾 ডাটা ব্যবস্থাপনা</h2>
+ <button class="btn purple" onclick="exportData()">Backup Download</button>
+ <label class="btn orange" style="display:inline-block">
+ Restore
+ <input type="file" hidden accept=".json" onchange="importData(event)">
+ </label>
+ <button class="btn" onclick="downloadApp()">App Download</button>
+ </div>`;
+}
+
+/* ==========================
+   STUDENTS
+========================== */
+
+function studentsPage(){
+ const e=db.students.find(s=>s.id===editing);
+ const cls=e?.className||db.selectedClass;
+ const sec=e?.section||db.selectedSection;
+
+ $("app").innerHTML=`
+ <div class="card">
+ <h2>${e?"✏️ Edit Student":"👨‍🎓 Add Student"}</h2>
+ <div class="grid">
+ <div><label>শ্রেণি</label>
+ <select id="stClass" onchange="updateRoll()">
+ ${db.settings.classes.map(c=>`<option ${c===cls?"selected":""}>${esc(c)}</option>`).join("")}
+ </select></div>
+ <div><label>শাখা</label>
+ <select id="stSection" onchange="updateRoll()">
+ ${db.settings.sections.map(s=>`<option ${s===sec?"selected":""}>${esc(s)}</option>`).join("")}
+ </select></div>
+ <div><label>রোল</label><input id="stRoll" type="number" min="1" value="${e?.roll||nextRoll(cls,sec)}"></div>
+ <div><label>নাম</label><input id="stName" value="${esc(e?.name||"")}"></div>
+ <div><label>পিতার নাম</label><input id="stFather" value="${esc(e?.father||"")}"></div>
+ <div><label>মাতার নাম</label><input id="stMother" value="${esc(e?.mother||"")}"></div>
+ </div>
+ <button class="btn green" onclick="saveStudent()">সেভ</button>
+ ${e?'<button class="btn gray" onclick="editing=null;render()">বাতিল</button>':""}
+ </div>
+
+ <div class="card">
+ <h2>শিক্ষার্থী তালিকা</h2>
+ <input placeholder="নাম বা রোল দিয়ে খুঁজো" oninput="filterStudents(this.value)">
+ <div class="tableBox" style="margin-top:12px">
+ <table>
+ <thead><tr><th>রোল</th><th>নাম</th><th>শ্রেণি</th><th>শাখা</th><th>মোট</th><th>GPA</th><th>কাজ</th></tr></thead>
+ <tbody id="studentRows">${studentRows(classStudents())}</tbody>
+ </table></div>
+ </div>`;
+}
+
+function updateRoll(){
+ if(!editing){
+  $("stRoll").value=nextRoll($("stClass").value,$("stSection").value);
+ }
+}
+
+function studentRows(list){
+ return [...list].sort((a,b)=>a.roll-b.roll).map(s=>{
+  const r=calc(s);
+  return `<tr>
+  <td>${s.roll}</td>
+  <td>${esc(s.name)}</td>
+  <td>${esc(s.className)}</td>
+  <td>${esc(s.section)}</td>
+  <td>${r.entered?r.total:"-"}</td>
+  <td>${r.complete?r.gpa:"-"}</td>
+  <td>
+  <button class="btn sm" onclick="editStudent('${s.id}')">✏️</button>
+  <button class="btn sm purple" onclick="printOne('${s.id}')">🖨️</button>
+  <button class="btn sm red" onclick="deleteStudent('${s.id}')">🗑️</button>
+  </td></tr>`;
+ }).join("")||'<tr><td colspan="7">শিক্ষার্থী নেই</td></tr>';
+}
+
+function editStudent(id){
+ editing=id;
+ render();
+}
+
+function filterStudents(q){
+ const el=$("studentRows");
+ if(!el)return;
+ q=q.toLowerCase().trim();
+ el.innerHTML=studentRows(classStudents().filter(s=>
+  s.name.toLowerCase().includes(q)||String(s.roll)===q
+ ));
+}
+
+function saveStudent(){
+ const cls=$("stClass").value;
+ const sec=$("stSection").value;
+ const roll=Number($("stRoll").value);
+ const name=$("stName").value.trim();
+
+ if(!name)return alert("নাম লিখো");
+ if(!Number.isSafeInteger(roll)||roll<1)return alert("সঠিক রোল দাও");
+
+ const dup=db.students.find(s=>
+  s.className===cls&&s.section===sec&&
+  s.roll===roll&&s.id!==editing
+ );
+
+ if(dup)return alert("এই রোল আগে আছে");
+
+ const data={
+  className:cls,section:sec,roll,name,
+  father:$("stFather").value.trim(),
+  mother:$("stMother").value.trim()
+ };
+
+ if(editing){
+  const st=db.students.find(s=>s.id===editing);
+  if(!st)return alert("শিক্ষার্থী পাওয়া যায়নি");
+  Object.assign(st,data);
+ }else{
+  db.students.push({id:makeId(),marks:{},...data});
+ }
+
+ db.selectedClass=cls;
+ db.selectedSection=sec;
+ editing=null;
+
+ if(save())render();
+}
+
+function deleteStudent(id){
+ const s=db.students.find(x=>x.id===id);
+ if(!s)return;
+
+ if(confirm(s.name+"-কে মুছবে?")){
+  db.students=db.students.filter(x=>x.id!==id);
+  save();
+  render();
+ }
+}
+
+/* ==========================
+   MARKS
+========================== */
+
+function marksPage(){
+ const list=classStudents();
+ const subs=db.settings.subjects;
+
+ if(!list.length){
+  $("app").innerHTML='<div class="card empty">প্রথমে শিক্ষার্থী যোগ করো।<br><button class="btn green" onclick="showTab(\'students\')">শিক্ষার্থী যোগ</button></div>';
+  return;
+ }
+
+ $("app").innerHTML=`
+ <div class="card">
+ <h2>✍️ নম্বর ইনপুট</h2>
+ <div class="notice">প্রতিটি নম্বর পূর্ণমানের মধ্যে দিতে হবে। নম্বর পরিবর্তন করলে স্বয়ংক্রিয়ভাবে সংরক্ষণ হবে।</div>
+ <div class="tableBox">
+ <table>
+ <tr><th rowspan="2">রোল</th><th rowspan="2">নাম</th>
+ ${subs.map(s=>`<th colspan="3">${esc(s.name)}<br>${s.wFull+s.mFull}</th>`).join("")}
+ <th rowspan="2">মোট</th></tr>
+ <tr>${subs.map(s=>`<th>লিখিত</th><th>MCQ</th><th>মোট</th>`).join("")}</tr>
+
+ ${[...list].sort((a,b)=>a.roll-b.roll).map(st=>{
+  const r=calc(st);
+  return `<tr>
+  <td>${st.roll}</td><td>${esc(st.name)}</td>
+  ${subs.map((s,i)=>{
+   const m=st.marks[s.id]||{};
+   const x=subjectResult(st,s);
+
+   function field(part,full){
+    if(!full)return "—";
+    return `<input class="markInput" type="number" min="0" max="${full}" step="1"
+     value="${m[part]??""}"
+     data-st="${st.id}" data-sub="${s.id}" data-part="${part}"
+     onchange="setMark(this)">`;
+   }
+
+   return `<td>${field("w",s.wFull)}</td>
+   <td>${field("m",s.mFull)}</td>
+   <td id="cell-${st.id}-${s.id}">${x.entered?x.total:"-"}</td>`;
+  }).join("")}
+  <td id="total-${st.id}">${r.entered?r.total:"-"}</td>
+  </tr>`;
+ }).join("")}
+ </table></div>
+ </div>`;
+}
+
+function setMark(el){
+ const st=db.students.find(s=>s.id===el.dataset.st);
+ const sub=db.settings.subjects.find(s=>s.id===el.dataset.sub);
+ if(!st||!sub)return;
+
+ const part=el.dataset.part;
+ const full=part==="w"?sub.wFull:sub.mFull;
+ const raw=el.value.trim();
+
+ if(raw!==""&&(!Number.isInteger(Number(raw))||Number(raw)<0||Number(raw)>full)){
+  alert("০ থেকে "+full+" পর্যন্ত পূর্ণসংখ্যা দাও");
+  el.value="";
+  return;
+ }
+
+ if(!st.marks)st.marks={};
+ if(!st.marks[sub.id])st.marks[sub.id]={};
+
+ if(raw==="")delete st.marks[sub.id][part];
+ else st.marks[sub.id][part]=Number(raw);
+
+ if(!Object.keys(st.marks[sub.id]).length)delete st.marks[sub.id];
+
+ if(!save())return;
+
+ const r=subjectResult(st,sub);
+ const cell=$("cell-"+st.id+"-"+sub.id);
+ if(cell)cell.textContent=r.entered?r.total:"-";
+
+ const total=calc(st);
+ $("total-"+st.id).textContent=total.entered?total.total:"-";
+}
+
+/* ==========================
+   RESULT
+========================== */
+
+function resultPage(){
+ const list=meritList();
+ const subs=db.settings.subjects;
+
+ $("app").innerHTML=`
+ <div class="card">
+ <h2>🏆 রেজাল্ট</h2>
+ <div class="tableBox"><table>
+ <tr><th>মেধাক্রম</th><th>রোল</th><th>নাম</th>
+ ${subs.map(s=>`<th>${esc(s.name)}</th>`).join("")}
+ <th>মোট</th><th>GPA</th><th>ফলাফল</th><th>কার্ড</th></tr>
+
+ ${list.map(st=>`
+ <tr>
+ <td>${st.rank??"-"}</td>
+ <td>${st.roll}</td>
+ <td>${esc(st.name)}</td>
+ ${subs.map(s=>{
+  const r=subjectResult(st,s);
+  return `<td>${r.complete?r.total+" ("+r.grade+")":r.entered?"অসম্পূর্ণ":"-"}</td>`;
+ }).join("")}
+ <td>${st.result.entered?st.result.total:"-"}</td>
+ <td>${st.result.complete?st.result.gpa:"-"}</td>
+ <td class="${st.result.status==="কৃতকার্য"?"good":st.result.status==="অকৃতকার্য"?"bad":""}">${st.result.status}</td>
+ <td><button class="btn sm purple" onclick="printOne('${st.id}')">🖨️</button></td>
+ </tr>`).join("")||'<tr><td colspan="9">শিক্ষার্থী নেই</td></tr>'}
+ </table></div>
+ <button class="btn purple" onclick="printAll()">সব কার্ড প্রিন্ট</button>
+ <button class="btn green" onclick="printSheet()">রেজাল্ট শিট প্রিন্ট</button>
+ </div>`;
+}
+
+/* ==========================
+   SETTINGS
+========================== */
+
+function settingsPage(){
+ const s=db.settings;
+
+ if(!unlocked){
+  $("app").innerHTML=`
+  <div class="card">
+  <h2>🔐 Settings Locked</h2>
+  <div class="notice">প্রাথমিক PIN: 1234</div>
+  <input id="pinInput" type="password" placeholder="PIN">
+  <button class="btn" onclick="unlock()">Unlock</button>
+  </div>`;
+  return;
+ }
+
+ if(!draft)draft=JSON.parse(JSON.stringify(s));
+
+ $("app").innerHTML=`
+ <div class="card">
+ <h2>🏫 স্কুলের তথ্য</h2>
+ <div class="grid">
+ <div><label>স্কুলের নাম</label><input id="school" value="${esc(s.school)}"></div>
+ <div><label>ঠিকানা</label><input id="address" value="${esc(s.address)}"></div>
+ <div><label>পরীক্ষা</label><input id="exam" value="${esc(s.exam)}"></div>
+ <div><label>সাল</label><input id="year" type="number" value="${s.year}"></div>
+ <div><label>প্রধান শিক্ষক</label><input id="head" value="${esc(s.headTeacher)}"></div>
+ </div>
+ </div>
+
+ <div class="card">
+ <h2>🎓 শ্রেণি ও শাখা</h2>
+ <label>শ্রেণি (কমা দিয়ে)</label>
+ <input id="classes" value="${esc(s.classes.join(", "))}">
+ <label style="margin-top:10px">শাখা (কমা দিয়ে)</label>
+ <input id="sections" value="${esc(s.sections.join(", "))}">
+ </div>
+
+ <div class="card">
+ <h2>📚 বিষয় সেটিংস</h2>
+ <div id="subjectEditor">${draft.subjects.map(subjectRow).join("")}</div>
+ <button class="btn" onclick="addSubject()">+ বিষয় যোগ</button>
+ </div>
+
+ <div class="card">
+ <h2>🔑 PIN পরিবর্তন</h2>
+ <input id="newPin" type="password" placeholder="নতুন PIN">
+ <button class="btn green" onclick="saveSettings()">সব সেভ</button>
+ <button class="btn gray" onclick="cancelSettings()">বাতিল</button>
+ </div>
+
+ <div class="card">
+ <h2>⚠️ ডাটা মুছে ফেলা</h2>
+ <button class="btn red" onclick="clearStudents()">এই শ্রেণির শিক্ষার্থী মুছো</button>
+ <button class="btn red" onclick="resetData()">সব ডাটা মুছো</button>
+ </div>`;
+}
+
+function subjectRow(s,i){
+ return `<div class="subRow">
+ <div><label>বিষয়</label><input class="sn" value="${esc(s.name)}"></div>
+ <div><label>লিখিত পূর্ণ</label><input class="swf" type="number" min="0" value="${s.wFull}"></div>
+ <div><label>লিখিত পাশ</label><input class="swp" type="number" min="0" value="${s.wPass}"></div>
+ <div><label>MCQ পূর্ণ</label><input class="smf" type="number" min="0" value="${s.mFull}"></div>
+ <div><label>MCQ পাশ</label><input class="smp" type="number" min="0" value="${s.mPass}"></div>
+ <button class="btn sm red" onclick="removeSubject(${i})">🗑️</button>
+ </div>`;
+}
+
+function readDraft(){
+ draft.subjects=[...document.querySelectorAll(".subRow")].map((r,i)=>({
+  id:draft.subjects[i]?.id||makeId(),
+  name:r.querySelector(".sn").value.trim(),
+  wFull:Number(r.querySelector(".swf").value),
+  wPass:Number(r.querySelector(".swp").value),
+  mFull:Number(r.querySelector(".smf").value),
+  mPass:Number(r.querySelector(".smp").value),
+  optional:draft.subjects[i]?.optional||false
+ }));
+}
+
+function addSubject(){
+ readDraft();
+ draft.subjects.push({
+  id:makeId(),name:"",wFull:100,wPass:33,mFull:0,mPass:0,optional:false
+ });
+ render();
+}
+
+function removeSubject(i){
+ readDraft();
+ if(draft.subjects.length<=1)return alert("অন্তত একটি বিষয় রাখো");
+ draft.subjects.splice(i,1);
+ render();
+}
+
+function unlock(){
+ if($("pinInput").value===db.pin){
+  unlocked=true;
+  draft=null;
+  render();
+ }else alert("ভুল PIN");
+}
+
+function cancelSettings(){
+ unlocked=false;
+ draft=null;
+ render();
+}
+
+function saveSettings(){
+ readDraft();
+
+ const names=draft.subjects.map(s=>s.name.toLowerCase());
+
+ if(draft.subjects.some(s=>!s.name))return alert("বিষয়ের নাম লিখো");
+ if(new Set(names).size!==names.length)return alert("ডুপ্লিকেট বিষয় রয়েছে");
+
+ for(const s of draft.subjects){
+  if(![s.wFull,s.wPass,s.mFull,s.mPass].every(x=>Number.isInteger(x)&&x>=0))
+   return alert(s.name+": সঠিক পূর্ণসংখ্যা দাও");
+
+  if(s.wPass>s.wFull||s.mPass>s.mFull)
+   return alert(s.name+": পাশ নম্বর পূর্ণমানের বেশি হতে পারবে না");
+
+  if(s.wFull+s.mFull<=0)return alert(s.name+": পূর্ণমান দাও");
+ }
+
+ const classes=$("classes").value.split(",").map(x=>x.trim()).filter(Boolean);
+ const sections=$("sections").value.split(",").map(x=>x.trim()).filter(Boolean);
+
+ if(!classes.length||!sections.length)return alert("শ্রেণি ও শাখা লিখো");
+ if(new Set(classes).size!==classes.length)return alert("ডুপ্লিকেট শ্রেণি");
+ if(new Set(sections).size!==sections.length)return alert("ডুপ্লিকেট শাখা");
+
+ // বিষয় ID অপরিবর্তিত থাকলে নম্বর সংরক্ষিত থাকবে।
+ const validIds=new Set(draft.subjects.map(s=>s.id));
+
+ db.students.forEach(st=>{
+  Object.keys(st.marks).forEach(id=>{
+   if(!validIds.has(id))delete st.marks[id];
+  });
+ });
+
+ db.settings={
+  school:$("school").value.trim()||"আমার স্কুল",
+  address:$("address").value.trim(),
+  exam:$("exam").value.trim(),
+  year:Number($("year").value)||new Date().getFullYear(),
+  headTeacher:$("head").value.trim(),
+  classes,sections,
+  subjects:draft.subjects
+ };
+
+ const pin=$("newPin").value.trim();
+ if(pin){
+  if(pin.length<4)return alert("PIN কমপক্ষে ৪ অক্ষরের হতে হবে");
+  db.pin=pin;
+ }
+
+ unlocked=false;
+ draft=null;
+
+ if(!classes.includes(db.selectedClass))db.selectedClass=classes[0];
+ if(!sections.includes(db.selectedSection))db.selectedSection=sections[0];
+
+ if(save()){
+  render();
+  alert("সেটিংস সেভ হয়েছে");
+ }
+}
+
+function clearStudents(){
+ if(!confirm("এই শ্রেণি ও শাখার সব শিক্ষার্থী মুছবে?"))return;
+
+ db.students=db.students.filter(s=>
+  !(s.className===db.selectedClass&&s.section===db.selectedSection)
+ );
+
+ save();
+ render();
+}
+
+function resetData(){
+ const p=prompt("PIN লিখো");
+ if(p!==db.pin)return alert("ভুল PIN");
+ if(!confirm("সম্পূর্ণ ডাটা মুছে যাবে। নিশ্চিত?"))return;
+
+ db=defaults();
+ unlocked=false;
+ draft=null;
+ editing=null;
+ save();
+ render();
+}
+
+/* ==========================
+   PRINT
+========================== */
+
+function reportCard(st){
+ const r=calc(st);
+ const merit=meritList().find(x=>x.id===st.id)?.rank;
+
+ return `<div class="report">
+ <h1>${esc(db.settings.school)}</h1>
+ <p>${esc(db.settings.address)}</p>
+ <h2>${esc(db.settings.exam)} ${db.settings.year}</h2>
+ <b>রেজাল্ট কার্ড</b>
+
+ <div class="info">
+ নাম: <b>${esc(st.name)}</b><br>
+ রোল: ${st.roll} |
+ শ্রেণি: ${esc(st.className)} |
+ শাখা: ${esc(st.section)}<br>
+ পিতা: ${esc(st.father||"-")}<br>
+ মাতা: ${esc(st.mother||"-")}
+ </div>
+
+ <table>
+ <tr><th>বিষয়</th><th>লিখিত</th><th>MCQ</th><th>মোট</th><th>পূর্ণমান</th><th>গ্রেড</th><th>পয়েন্ট</th></tr>
+ ${db.settings.subjects.map(s=>{
+  const x=subjectResult(st,s);
+  return `<tr>
+  <td>${esc(s.name)}</td>
+  <td>${x.complete?(s.wFull?x.w:"—"):"-"}</td>
+  <td>${x.complete?(s.mFull?x.m:"—"):"-"}</td>
+  <td>${x.complete?x.total:"-"}</td>
+  <td>${s.wFull+s.mFull}</td>
+  <td>${x.complete?x.grade:"-"}</td>
+  <td>${x.complete?x.point:"-"}</td>
+  </tr>`;
+ }).join("")}
+ <tr><th colspan="3">সর্বমোট</th><th>${r.total}</th>
+ <th>${db.settings.subjects.reduce((a,s)=>a+s.wFull+s.mFull,0)}</th>
+ <th colspan="2">GPA: ${r.complete?r.gpa:"-"}</th></tr>
+ </table>
+
+ <p style="margin-top:15px">ফলাফল: <b>${r.status}</b> |
+ মেধাক্রম: <b>${merit??"-"}</b></p>
+
+ <div class="sign">
+ <div>শ্রেণি শিক্ষক</div>
+ <div>প্রধান শিক্ষক</div>
+ </div>
+ </div>`;
+}
+
+function printOne(id){
+ const st=db.students.find(s=>s.id===id);
+ if(!st)return;
+ $("printArea").innerHTML=reportCard(st);
+ window.print();
+}
+
+function printAll(){
+ if(!classStudents().length)return alert("শিক্ষার্থী নেই");
+ $("printArea").innerHTML=[...classStudents()]
+  .sort((a,b)=>a.roll-b.roll).map(reportCard).join("");
+ window.print();
+}
+
+function printSheet(){
+ $("printArea").innerHTML=`
+ <div class="report">
+ <h1>${esc(db.settings.school)}</h1>
+ <h2>${esc(db.settings.exam)} ${db.settings.year}</h2>
+ <h3>${esc(db.selectedClass)} শ্রেণি — ${esc(db.selectedSection)} শাখা</h3>
+ <br>
+ <table>
+ <tr><th>মেধাক্রম</th><th>রোল</th><th>নাম</th><th>মোট</th><th>GPA</th><th>ফলাফল</th></tr>
+ ${meritList().map(s=>`
+ <tr><td>${s.rank??"-"}</td><td>${s.roll}</td><td>${esc(s.name)}</td>
+ <td>${s.result.entered?s.result.total:"-"}</td>
+ <td>${s.result.complete?s.result.gpa:"-"}</td>
+ <td>${s.result.status}</td></tr>`).join("")}
+ </table>
+ <div class="sign"><div>শ্রেণি শিক্ষক</div><div>প্রধান শিক্ষক</div></div>
+ </div>`;
+ window.print();
+}
+
+/* ==========================
+   BACKUP
+========================== */
+
+function exportData(){
+ downloadFile("aronno-school-backup.json",JSON.stringify(db,null,2),"application/json");
+}
+
+function importData(e){
+ const file=e.target.files?.[0];
+ if(!file)return;
+
+ const reader=new FileReader();
+
+ reader.onload=()=>{
+  try{
+   const d=JSON.parse(reader.result);
+
+   if(!d.settings||!Array.isArray(d.students)||
+    !Array.isArray(d.settings.subjects))throw Error();
+
+   if(d.students.some(s=>
+    !s||typeof s.id!=="string"||typeof s.name!=="string"||
+    !Number.isInteger(Number(s.roll))||Number(s.roll)<1||
+    !s.marks||typeof s.marks!=="object"||Array.isArray(s.marks)
+   ))throw Error();
+
+   if(d.settings.subjects.some(s=>
+    !s||typeof s.id!=="string"||typeof s.name!=="string"||
+    ![s.wFull,s.wPass,s.mFull,s.mPass].every(x=>Number.isInteger(Number(x))&&Number(x)>=0)||
+    Number(s.wPass)>Number(s.wFull)||
+    Number(s.mPass)>Number(s.mFull)||
+    Number(s.wFull)+Number(s.mFull)<=0
+   ))throw Error();
+
+   if(!Array.isArray(d.settings.classes)||!d.settings.classes.length)throw Error();
+   if(!Array.isArray(d.settings.sections)||!d.settings.sections.length)throw Error();
+
+   if(!confirm("বর্তমান ডাটা প্রতিস্থাপিত হবে। নিশ্চিত?"))return;
+
+   db=d;
+   ensureSelection();
+   unlocked=false;
+   draft=null;
+   editing=null;
+
+   if(save()){
+    render();
+    alert("Backup Restore সফল হয়েছে");
+   }
+  }catch(err){
+   alert("সঠিক Backup JSON ফাইল নির্বাচন করো");
+  }finally{
+   e.target.value="";
+  }
+ };
+
+ reader.onerror=()=>alert("ফাইল পড়া যায়নি");
+ reader.readAsText(file);
+}
+
+function ensureSelection(){
+ if(!db.settings.classes.includes(db.selectedClass))
+  db.selectedClass=db.settings.classes[0];
+
+ if(!db.settings.sections.includes(db.selectedSection))
+  db.selectedSection=db.settings.sections[0];
+}
+
+/* ==========================
+   FILE AND INSTALL
+========================== */
+
+function downloadFile(name,data,type){
+ const url=URL.createObjectURL(new Blob([data],{type}));
+ const a=document.createElement("a");
+ a.href=url;
+ a.download=name;
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),3000);
+}
+
+function downloadApp(){
+ downloadFile("aronno-school-erp.html",
+  "<!DOCTYPE html>\n"+document.documentElement.outerHTML,
+  "text/html;charset=utf-8");
+}
+
+let installEvent=null;
+
+window.addEventListener("beforeinstallprompt",e=>{
+ e.preventDefault();
+ installEvent=e;
+});
+
+async function installApp(){
+ if(installEvent){
+  installEvent.prompt();
+  await installEvent.userChoice;
+  installEvent=null;
+ }else{
+  alert("Chrome মেনু থেকে Add to Home screen ব্যবহার করো।");
+ }
+}
+
+/* ==========================
+   START
+========================== */
+
+save();
+render();
+
+</script>
+</body>
+</html>
